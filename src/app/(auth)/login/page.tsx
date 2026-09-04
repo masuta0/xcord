@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -15,14 +16,23 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const res = await signIn("credentials", {
-      username: username.trim(),
-      password,
-      redirect: false,
-    });
-    setLoading(false);
-    if (res?.error) setError("ユーザー名またはパスワードが違います");
-    else router.push("/home");
+    try {
+      const res = await signIn("credentials", {
+        username: username.trim(),
+        password,
+        redirect: false,
+      });
+      if (!res || res.error || !res.ok) {
+        setError("ユーザー名またはパスワードが違います");
+        return;
+      }
+      router.push("/home");
+      router.refresh();
+    } catch {
+      setError("ログインに失敗しました。時間を置いて再試行してください");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

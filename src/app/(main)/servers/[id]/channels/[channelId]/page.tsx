@@ -141,12 +141,23 @@ function TextChannelPanel({ channelId, channelName, showMembers, setShowMembers 
 
   useEffect(() => {
     const s = getSocket();
-    s.emit("join:channel", channelId);
+    const joinChannel = () => s.emit("join:channel", channelId);
     const onNew = (msg: any) => { if (msg.channelId === channelId) mutate(); };
     const onReaction = () => mutate();
+
+    // Socket.IOの再接続後はサーバー側のroom参加状態が失われるため、
+    // connectイベントごとに現在のチャンネルへ再参加する。
+    s.on("connect", joinChannel);
     s.on("channel:new", onNew);
     s.on("channel:reaction", onReaction);
-    return () => { s.emit("leave:channel", channelId); s.off("channel:new", onNew); s.off("channel:reaction", onReaction); };
+    if (s.connected) joinChannel();
+
+    return () => {
+      if (s.connected) s.emit("leave:channel", channelId);
+      s.off("connect", joinChannel);
+      s.off("channel:new", onNew);
+      s.off("channel:reaction", onReaction);
+    };
   }, [channelId, mutate]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
