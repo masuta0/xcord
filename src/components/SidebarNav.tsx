@@ -29,7 +29,8 @@ export default function SidebarNav({ uiMode = "hybrid" }: { uiMode?: string }) {
         <NavItem href="/explore" icon={<Compass size={20} />} label="探索" active={pathname === "/explore"} compact={isX} />
         <NavItem href="/notifications" icon={<Bell size={20} />} label="通知" active={pathname?.startsWith("/notifications")} badge={unread} compact={isX} />
         <NavItem href="/dm" icon={<Mail size={20} />} label="ダイレクトメッセージ" active={pathname?.startsWith("/dm")} compact={isX} />
-        <NavItem href={`/profile/${session?.user?.name}`} icon={<Users size={20} />} label="プロフィール" active={pathname?.startsWith("/profile")} compact={isX} />
+        {/* /profile はサーバー側でログイン中のユーザー名をDBから引いて自分のプロフィールへ転送する（セッション名に依存しない） */}
+        <NavItem href="/profile" icon={<Users size={20} />} label="プロフィール" active={pathname?.startsWith("/profile")} compact={isX} />
         <NavItem href="/settings" icon={<Settings size={20} />} label="設定" active={pathname === "/settings"} compact={isX} />
         {session?.user?.isAdmin && (
           <NavItem href="/admin" icon={<Settings size={20} />} label="管理画面" active={pathname === "/admin"} compact={isX} />

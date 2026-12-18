@@ -1,32 +1,52 @@
 "use client";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import PostCard from "@/components/PostCard";
 import { getSocket } from "@/lib/socket";
 import { startOutgoingCall } from "@/components/GlobalCallManager";
+import { isPlaceholderUsername, normalizeUsername } from "@/lib/profile";
+import NotFound from "@/components/NotFound";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MoreHorizontal, Phone, Video, MessageCircle } from "lucide-react";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
 export default function ProfilePage() {
   const params = useParams();
-  const username = params?.username as string;
+  const router = useRouter();
+  const rawUsername = (params?.username as string) ?? "";
+  // URLの文字列をそのまま検索すると @付き・大文字・エンコード済みの値で
+  // 404「見つかりません」になるため、必ず正規化してからAPIへ渡す
+  const username = normalizeUsername(rawUsername);
+  const placeholder = isPlaceholderUsername(username);
+
   const { data: session } = useSession();
   const meId = (session?.user as any)?.id;
   const meName = session?.user?.name || "";
-  const { data: user, mutate } = useSWR(`/api/users/${username}`, fetcher);
-  const { data: posts, mutate: mutatePosts } = useSWR(user ? `/api/posts?scope=user&userId=${user.id}` : null, fetcher);
+  const { data: user, mutate } = useSWR(
+    placeholder ? null : `/api/users/${encodeURIComponent(username)}`,
+    fetcher
+  );
+  const { data: posts, mutate: mutatePosts } = useSWR(
+    user?.id ? `/api/posts?scope=user&userId=${user.id}` : null,
+    fetcher
+  );
   const [following, setFollowing] = useState<boolean | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // /profile/undefined のように名前が欠けたURL（セッション読込前のリンク等）は
+  // 見つかりませんで終わらせず、自分のプロフィールへ戻す
+  useEffect(() => {
+    if (placeholder) router.replace("/profile");
+  }, [placeholder, router]);
 
   const isMe = meId === user?.id;
   const isFollowing = following ?? user?.isFollowing;
 
   const toggleFollow = async () => {
-    const res = await fetch(`/api/users/${username}/follow`, { method: "POST" });
+    const res = await fetch(`/api/users/${encodeURIComponent(username)}/follow`, { method: "POST" });
     const data = await res.json();
     if (res.ok) {
       setFollowing(data.following);
@@ -36,14 +56,17 @@ export default function ProfilePage() {
   };
 
   const toggleBlock = async () => {
-    const res = await fetch(`/api/users/${username}/block`, { method: "POST" });
+    const res = await fetch(`/api/users/${encodeURIComponent(username)}/block`, { method: "POST" });
     if (res.ok) { mutate(); setMenuOpen(false); }
   };
   const toggleMute = async () => {
-    const res = await fetch(`/api/users/${username}/mute`, { method: "POST" });
+    const res = await fetch(`/api/users/${encodeURIComponent(username)}/mute`, { method: "POST" });
     if (res.ok) { mutate(); setMenuOpen(false); }
   };
 
+  // 404: APIは { error: "見つかりません" } を返す。user の有無だけで判定すると
+  // 「読み込み中...」のまま止まる or user._count 参照でクラッシュするので明示的に分岐する
+  if (user?.error) return <NotFound />;
   if (!user) return <div className="p-8 text-muted">読み込み中...</div>;
 
   return (

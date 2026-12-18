@@ -4,6 +4,7 @@ import useSWR from "swr";
 import Link from "next/link";
 import { Heart, Repeat2, UserPlus, MessageCircle, Mail, AtSign, Smile, Hash } from "lucide-react";
 import { timeAgo } from "@/lib/utils";
+import { profilePath } from "@/lib/profile";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -64,7 +65,7 @@ function linkFor(n: any): string {
     case "mention":
       return n.entityId ? `/post/${n.entityId}` : "/home";
     case "follow":
-      return `/profile/${n.actor.username}`;
+      return profilePath(n.actor?.username);
     default:
       return "/home";
   }

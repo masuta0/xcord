@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { profilePath } from "@/lib/profile";
 import { MessageCircle, Repeat2, Trash2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { timeAgo } from "@/lib/utils";
@@ -59,14 +60,14 @@ export default function PostCard({ post, onDelete, linkToThread = true }: { post
   return (
     <article className="border-b border-app px-4 py-3 hover:bg-secondary/50 transition-colors">
       <div className="flex gap-3">
-        <Link href={`/profile/${post.author.username}`}>
+        <Link href={profilePath(post.author.username)}>
           <div className="w-10 h-10 rounded-full accent-bg flex items-center justify-center text-white font-bold">
             {post.author.avatarUrl ? <img src={post.author.avatarUrl} className="w-full h-full rounded-full object-cover" alt="" /> : post.author.displayName?.[0]}
           </div>
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 text-sm">
-            <Link href={`/profile/${post.author.username}`} className="font-bold hover:underline">{post.author.displayName}</Link>
+            <Link href={profilePath(post.author.username)} className="font-bold hover:underline">{post.author.displayName}</Link>
             <span className="text-muted">@{post.author.username}</span>
             <span className="text-muted">·</span>
             <span className="text-muted">{timeAgo(post.createdAt)}</span>

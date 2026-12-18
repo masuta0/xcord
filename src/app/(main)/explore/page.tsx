@@ -2,6 +2,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
+import { profilePath } from "@/lib/profile";
 import PostCard from "@/components/PostCard";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
@@ -22,7 +23,7 @@ export default function ExplorePage() {
             <div className="text-muted text-sm">見つかりませんでした</div>
           ) : (
             users.map((u: any) => (
-              <Link key={u.id} href={`/profile/${u.username}`} className="flex items-center gap-2 p-2 rounded hover:bg-tertiary">
+              <Link key={u.id} href={profilePath(u.username)} className="flex items-center gap-2 p-2 rounded hover:bg-tertiary">
                 <div className="w-9 h-9 rounded-full accent-bg flex items-center justify-center font-bold text-white">{u.displayName?.[0]}</div>
                 <div>
                   <div>{u.displayName}</div>

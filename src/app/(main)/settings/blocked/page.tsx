@@ -1,6 +1,7 @@
 "use client";
 import useSWR from "swr";
 import Link from "next/link";
+import { profilePath } from "@/lib/profile";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -28,7 +29,7 @@ export default function BlockedMutedPage() {
           {data?.blocked?.length === 0 && <div className="text-muted text-sm py-2">なし</div>}
           {data?.blocked?.map((u: any) => (
             <div key={u.id} className="flex items-center justify-between py-2">
-              <Link href={`/profile/${u.username}`} className="flex items-center gap-2">
+              <Link href={profilePath(u.username)} className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center font-bold text-white text-sm">{u.displayName?.[0]}</div>
                 <span>@{u.username}</span>
               </Link>
@@ -43,7 +44,7 @@ export default function BlockedMutedPage() {
           {data?.muted?.length === 0 && <div className="text-muted text-sm py-2">なし</div>}
           {data?.muted?.map((u: any) => (
             <div key={u.id} className="flex items-center justify-between py-2">
-              <Link href={`/profile/${u.username}`} className="flex items-center gap-2">
+              <Link href={profilePath(u.username)} className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center font-bold text-white text-sm">{u.displayName?.[0]}</div>
                 <span>@{u.username}</span>
               </Link>
