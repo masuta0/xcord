@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { normalizeUsername } from "@/lib/profile";
 
 export async function GET(_: Request, { params }: { params: { username: string } }) {
   const session = await getServerSession(authOptions);
+  const username = normalizeUsername(params.username);
+  if (!username) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
   const user = await prisma.user.findUnique({
-    where: { username: params.username.toLowerCase() },
+    where: { username },
     select: {
       id: true, username: true, displayName: true, bio: true, avatarUrl: true, bannerUrl: true,
       createdAt: true,

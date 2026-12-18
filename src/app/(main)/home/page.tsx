@@ -4,6 +4,7 @@ import useSWR from "swr";
 import PostComposer from "@/components/PostComposer";
 import PostCard from "@/components/PostCard";
 import { getSocket } from "@/lib/socket";
+import { profilePath } from "@/lib/profile";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -59,7 +60,7 @@ function RightSidebar() {
         {data && data.length > 0 && (
           <div className="mt-2 space-y-1">
             {data.map((u: any) => (
-              <a key={u.id} href={`/profile/${u.username}`} className="flex items-center gap-2 p-2 rounded hover:bg-tertiary">
+              <a key={u.id} href={profilePath(u.username)} className="flex items-center gap-2 p-2 rounded hover:bg-tertiary">
                 <div className="w-8 h-8 rounded-full accent-bg flex items-center justify-center text-sm font-bold">{u.displayName?.[0]}</div>
                 <div className="text-sm">
                   <div>{u.displayName}</div>
