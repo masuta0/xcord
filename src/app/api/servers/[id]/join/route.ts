@@ -6,6 +6,10 @@ import { prisma } from "@/lib/prisma";
 export async function POST(_: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "未認証" }, { status: 401 });
+
+  const server = await prisma.server.findUnique({ where: { id: params.id }, select: { id: true } });
+  if (!server) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
+
   const existing = await prisma.serverMember.findUnique({
     where: { userId_serverId: { userId: session.user.id, serverId: params.id } },
   });

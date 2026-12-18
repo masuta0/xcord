@@ -71,6 +71,7 @@ model Post {
 
   @@index([authorId])
   @@index([createdAt])
+  @@index([parentId, createdAt])
 }
 
 model Like {
@@ -82,6 +83,7 @@ model Like {
   createdAt DateTime @default(now())
 
   @@unique([userId, postId])
+  @@index([postId])
 }
 
 model Repost {
@@ -93,6 +95,7 @@ model Repost {
   createdAt DateTime @default(now())
 
   @@unique([userId, postId])
+  @@index([postId])
 }
 
 model Comment {
@@ -103,6 +106,8 @@ model Comment {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([postId])
 }
 
 // 投稿への絵文字リアクション
@@ -116,6 +121,7 @@ model PostReaction {
   createdAt DateTime @default(now())
 
   @@unique([userId, postId, emoji])
+  @@index([postId])
 }
 
 // チャンネルメッセージへの絵文字リアクション
@@ -129,6 +135,7 @@ model ChannelReaction {
   createdAt DateTime @default(now())
 
   @@unique([userId, messageId, emoji])
+  @@index([messageId])
 }
 
 // DMへの絵文字リアクション
@@ -142,6 +149,7 @@ model DMReaction {
   createdAt DateTime @default(now())
 
   @@unique([userId, messageId, emoji])
+  @@index([messageId])
 }
 
 model Follow {
@@ -153,6 +161,7 @@ model Follow {
   createdAt    DateTime @default(now())
 
   @@unique([followerId, followingId])
+  @@index([followingId])
 }
 
 // ブロック(相互に非表示・DM/フォロー不可に)
@@ -214,6 +223,7 @@ model Notification {
   createdAt   DateTime @default(now())
 
   @@index([recipientId, read])
+  @@index([recipientId, createdAt])
 }
 
 model Server {
@@ -239,6 +249,7 @@ model ServerMember {
   joinedAt  DateTime @default(now())
 
   @@unique([userId, serverId])
+  @@index([serverId])
 }
 
 model Channel {
@@ -250,6 +261,8 @@ model Channel {
   createdAt DateTime @default(now())
 
   messages  ChannelMessage[]
+
+  @@index([serverId])
 }
 
 model ChannelMessage {

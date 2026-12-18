@@ -12,6 +12,20 @@ export async function POST(req: Request, { params }: { params: { userId: string 
   if (!emoji || !messageId) return NextResponse.json({ error: "パラメータ不足" }, { status: 400 });
 
   const userId = session.user.id;
+
+  // この2人の会話に含まれるメッセージか確認（他人のDMにリアクションできないように）
+  const message = await prisma.directMessage.findFirst({
+    where: {
+      id: messageId,
+      OR: [
+        { senderId: userId, receiverId: params.userId },
+        { senderId: params.userId, receiverId: userId },
+      ],
+    },
+    select: { id: true },
+  });
+  if (!message) return NextResponse.json({ error: "メッセージが見つかりません" }, { status: 404 });
+
   const existing = await prisma.dMReaction.findUnique({ where: { userId_messageId_emoji: { userId, messageId, emoji } } });
 
   let reacted: boolean;

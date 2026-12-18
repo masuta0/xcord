@@ -9,6 +9,10 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
 
   const userId = session.user.id;
   const postId = params.id;
+
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true } });
+  if (!post) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
+
   const existing = await prisma.repost.findUnique({ where: { userId_postId: { userId, postId } } });
   if (existing) {
     await prisma.repost.delete({ where: { id: existing.id } });
@@ -16,8 +20,7 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
   }
   await prisma.repost.create({ data: { userId, postId } });
 
-  const post = await prisma.post.findUnique({ where: { id: postId } });
-  if (post && post.authorId !== userId) {
+  if (post.authorId !== userId) {
     await prisma.notification.create({
       data: { type: "repost", recipientId: post.authorId, actorId: userId, entityId: postId },
     });

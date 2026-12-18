@@ -12,6 +12,19 @@ export async function POST(req: Request, { params }: { params: { id: string; msg
 
   const userId = session.user.id;
   const messageId = params.msgId;
+
+  // 誰でも任意のメッセージIDにリアクションできる状態だったため、
+  // このチャンネルのメッセージであること＋サーバーメンバーであることを確認する
+  const message = await prisma.channelMessage.findFirst({
+    where: {
+      id: messageId,
+      channelId: params.id,
+      channel: { server: { members: { some: { userId } } } },
+    },
+    select: { id: true },
+  });
+  if (!message) return NextResponse.json({ error: "メッセージが見つかりません" }, { status: 404 });
+
   const existing = await prisma.channelReaction.findUnique({ where: { userId_messageId_emoji: { userId, messageId, emoji } } });
 
   let reacted: boolean;

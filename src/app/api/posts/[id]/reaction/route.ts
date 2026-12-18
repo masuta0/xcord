@@ -12,6 +12,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   const userId = session.user.id;
   const postId = params.id;
+
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { authorId: true } });
+  if (!post) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
+
   const existing = await prisma.postReaction.findUnique({ where: { userId_postId_emoji: { userId, postId, emoji } } });
 
   let reacted: boolean;
@@ -21,8 +25,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   } else {
     await prisma.postReaction.create({ data: { userId, postId, emoji } });
     reacted = true;
-    const post = await prisma.post.findUnique({ where: { id: postId } });
-    if (post && post.authorId !== userId) {
+    if (post.authorId !== userId) {
       await prisma.notification.create({
         data: { type: "reaction", recipientId: post.authorId, actorId: userId, entityId: postId },
       });
