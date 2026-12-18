@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Home, Users, Bell, Mail, Settings, LogOut, Compass, Hash } from "lucide-react";
+import { Home, Users, Bell, Mail, Settings, LogOut, Compass, Hash, Sparkles } from "lucide-react";
 import useSWR from "swr";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
@@ -27,6 +27,7 @@ export default function SidebarNav({ uiMode = "hybrid" }: { uiMode?: string }) {
       <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
         <NavItem href="/home" icon={<Home size={20} />} label="ホーム" active={pathname === "/home"} compact={isX} />
         <NavItem href="/explore" icon={<Compass size={20} />} label="探索" active={pathname === "/explore"} compact={isX} />
+        <NavItem href="/studio" icon={<Sparkles size={20} />} label="AI Studio" active={pathname?.startsWith("/studio")} compact={isX} />
         <NavItem href="/notifications" icon={<Bell size={20} />} label="通知" active={pathname?.startsWith("/notifications")} badge={unread} compact={isX} />
         <NavItem href="/dm" icon={<Mail size={20} />} label="ダイレクトメッセージ" active={pathname?.startsWith("/dm")} compact={isX} />
         {/* /profile はサーバー側でログイン中のユーザー名をDBから引いて自分のプロフィールへ転送する（セッション名に依存しない） */}
