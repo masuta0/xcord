@@ -4,33 +4,52 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { extractMentions } from "@/lib/mentions";
 
-// このチャンネルが属するサーバーのメンバーかどうかを確認
+// このチャンネルが属するサーバーのメンバーかどうかを確認（1クエリで済ませる）
 async function ensureMember(channelId: string, userId: string) {
-  const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { serverId: true } });
-  if (!channel) return { ok: false as const };
-  const member = await prisma.serverMember.findUnique({
-    where: { userId_serverId: { userId, serverId: channel.serverId } },
+  const channel = await prisma.channel.findFirst({
+    where: { id: channelId, server: { members: { some: { userId } } } },
+    select: { serverId: true },
   });
-  return { ok: !!member, serverId: channel.serverId };
+  if (!channel) return { ok: false as const };
+  return { ok: true as const, serverId: channel.serverId };
 }
 
-// メッセージ履歴取得
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+// メッセージ履歴取得（最新200件を古い順で返す）
+export async function GET(req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "未認証" }, { status: 401 });
   const access = await ensureMember(params.id, session.user.id);
   if (!access.ok) return NextResponse.json({ error: "このチャンネルへのアクセス権がありません" }, { status: 403 });
 
-  const messages = await prisma.channelMessage.findMany({
+  const { searchParams } = new URL(req.url);
+  const limit = Math.min(300, Math.max(1, Number(searchParams.get("limit")) || 200));
+  const before = searchParams.get("before");
+
+  // 以前は orderBy asc + take 200 で「最古の200件」しか返しておらず、
+  // 200件を超えたチャンネルでは新しいメッセージが見えなくなっていた。
+  // 最新から取って反転して返す。
+  const args: any = {
     where: { channelId: params.id },
-    orderBy: { createdAt: "asc" },
-    take: 200,
+    orderBy: { createdAt: "desc" },
+    take: limit,
     include: {
       user: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
       reactions: { select: { userId: true, emoji: true } },
     },
-  });
-  return NextResponse.json(messages);
+  };
+  if (before) {
+    args.cursor = { id: before };
+    args.skip = 1;
+  }
+  let messages;
+  try {
+    messages = await prisma.channelMessage.findMany(args);
+  } catch {
+    delete args.cursor;
+    delete args.skip;
+    messages = await prisma.channelMessage.findMany(args);
+  }
+  return NextResponse.json(messages.reverse());
 }
 
 // メッセージ送信

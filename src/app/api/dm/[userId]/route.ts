@@ -3,34 +3,55 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-// 特定ユーザーとのDM履歴取得
-export async function GET(_: Request, { params }: { params: { userId: string } }) {
+// 特定ユーザーとのDM履歴取得（最新200件を古い順で返す）
+export async function GET(req: Request, { params }: { params: { userId: string } }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "未認証" }, { status: 401 });
   const me = session.user.id;
   const other = params.userId;
 
-  const messages = await prisma.directMessage.findMany({
+  const { searchParams } = new URL(req.url);
+  const limit = Math.min(300, Math.max(1, Number(searchParams.get("limit")) || 200));
+  const before = searchParams.get("before");
+
+  // 以前は orderBy asc + take 200 で「最古の200件」を返しており、
+  // 200件を超えると新しいメッセージが見えなくなっていた。最新から取って反転する。
+  const args: any = {
     where: {
       OR: [
         { senderId: me, receiverId: other },
         { senderId: other, receiverId: me },
       ],
     },
-    orderBy: { createdAt: "asc" },
-    take: 200,
+    orderBy: { createdAt: "desc" },
+    take: limit,
     include: {
       sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
       reactions: { select: { userId: true, emoji: true } },
     },
-  });
+  };
+  if (before) {
+    args.cursor = { id: before };
+    args.skip = 1;
+  }
+  let messages;
+  try {
+    messages = await prisma.directMessage.findMany(args);
+  } catch {
+    delete args.cursor;
+    delete args.skip;
+    messages = await prisma.directMessage.findMany(args);
+  }
 
-  await prisma.directMessage.updateMany({
-    where: { senderId: other, receiverId: me, read: false },
-    data: { read: true },
-  });
+  // 未読があるときだけ既読化の書き込みをする
+  if (messages.some((m) => m.receiverId === me && !m.read)) {
+    await prisma.directMessage.updateMany({
+      where: { senderId: other, receiverId: me, read: false },
+      data: { read: true },
+    });
+  }
 
-  return NextResponse.json(messages);
+  return NextResponse.json(messages.reverse());
 }
 
 // DM送信

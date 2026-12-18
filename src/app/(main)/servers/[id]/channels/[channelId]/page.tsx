@@ -11,6 +11,7 @@ import MentionText from "@/components/MentionText";
 import ImageUploadButton from "@/components/ImageUploadButton";
 import ReactionBar, { aggregateReactions } from "@/components/ReactionBar";
 import { useVoiceChannel } from "@/hooks/useVoiceChannel";
+import { useStickyBottomScroll } from "@/hooks/useStickyBottomScroll";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -137,7 +138,7 @@ function TextChannelPanel({ channelId, channelName, showMembers, setShowMembers 
   const { data: messages, mutate } = useSWR(`/api/channels/${channelId}/messages`, fetcher);
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, contentRef } = useStickyBottomScroll(channelId, messages);
 
   useEffect(() => {
     const s = getSocket();
@@ -159,8 +160,6 @@ function TextChannelPanel({ channelId, channelName, showMembers, setShowMembers 
       s.off("channel:reaction", onReaction);
     };
   }, [channelId, mutate]);
-
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   const send = async () => {
     if (!text.trim() && images.length === 0) return;
@@ -212,7 +211,8 @@ function TextChannelPanel({ channelId, channelName, showMembers, setShowMembers 
           <Users size={18} />
         </button>
       </header>
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
+        <div ref={contentRef} className="space-y-3">
         {messages?.length === 0 && <div className="text-muted text-center">#{channelName} の最初のメッセージを送信しよう</div>}
         {messages?.map((m: any) => {
           const reactions = aggregateReactions(m.reactions, meId);
@@ -239,7 +239,7 @@ function TextChannelPanel({ channelId, channelName, showMembers, setShowMembers 
             </div>
           );
         })}
-        <div ref={bottomRef} />
+        </div>
       </div>
       <div className="p-3 border-t border-app space-y-2">
         <ImageUploadButton images={images} setImages={setImages} />

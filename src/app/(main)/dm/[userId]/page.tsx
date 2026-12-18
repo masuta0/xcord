@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
@@ -11,6 +11,7 @@ import MentionText from "@/components/MentionText";
 import ImageUploadButton from "@/components/ImageUploadButton";
 import ReactionBar, { aggregateReactions } from "@/components/ReactionBar";
 import { startOutgoingCall } from "@/components/GlobalCallManager";
+import { useStickyBottomScroll } from "@/hooks/useStickyBottomScroll";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -27,7 +28,7 @@ export default function DMChatPage() {
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [typing, setTyping] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const { scrollRef, contentRef } = useStickyBottomScroll(otherId, messages);
 
   useEffect(() => {
     if (!meId || !otherId) return;
@@ -46,8 +47,6 @@ export default function DMChatPage() {
     s.on("dm:typing", onTyping);
     return () => { s.off("dm:new", onNew); s.off("dm:reaction", onReaction); s.off("dm:typing", onTyping); };
   }, [meId, otherId, mutate]);
-
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   const send = async () => {
     if (!text.trim() && images.length === 0) return;
@@ -95,7 +94,8 @@ export default function DMChatPage() {
         <button onClick={() => call(false)} className="text-muted hover:accent p-2" title="音声通話"><Phone size={18} /></button>
         <button onClick={() => call(true)} className="text-muted hover:accent p-2" title="ビデオ通話"><Video size={18} /></button>
       </header>
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
+        <div ref={contentRef} className="space-y-2">
         {messages?.map((m: any) => {
           const reactions = aggregateReactions(m.reactions, meId);
           return (
@@ -115,7 +115,7 @@ export default function DMChatPage() {
             </div>
           );
         })}
-        <div ref={bottomRef} />
+        </div>
       </div>
       <div className="border-t border-app p-3 space-y-2">
         <ImageUploadButton images={images} setImages={setImages} />

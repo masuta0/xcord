@@ -193,6 +193,9 @@ model DirectMessage {
   reactions  DMReaction[]
 
   @@index([senderId, receiverId])
+  @@index([senderId, createdAt])
+  @@index([receiverId, createdAt])
+  @@index([receiverId, read])
   @@index([createdAt])
 }
 
